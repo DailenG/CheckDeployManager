@@ -45,16 +45,19 @@ New Zero Trust organizations default to the Cloudflare identity provider and do 
 
 Zero Trust > Access controls > Applications > Add an application > Self-hosted.
 
-**Destinations.** The hostname picker offers destination types; use **Workers** for the `workers.dev` hostname (it exists because `workers.dev` is not a DNS zone in your account) and **Public DNS** for a custom hostname on one of your zones. Add four entries in this one application:
+**Destinations.** The hostname picker offers destination types; use **Workers** for the `workers.dev` hostname (it exists because `workers.dev` is not a DNS zone in your account) and **Public DNS** for a custom hostname on one of your zones. Add these entries in this one application, in this order:
 
 | Destination type | Hostname | Path |
 |---|---|---|
-| Workers | `checkdeploymanager.<subdomain>.workers.dev` | `manage*` |
-| Workers | `checkdeploymanager.<subdomain>.workers.dev` | `api*` |
+| Public DNS | `<your-custom-hostname>` | `manage` |
 | Public DNS | `<your-custom-hostname>` | `manage*` |
 | Public DNS | `<your-custom-hostname>` | `api*` |
+| Workers | `checkdeploymanager.<subdomain>.workers.dev` | `manage*` |
+| Workers | `checkdeploymanager.<subdomain>.workers.dev` | `api*` |
 
-The path field is not optional in practice. Never leave it blank: a blank path puts the whole hostname behind Access, including `/rules`, `/preview`, `/assets`, and `/hook`, and the extension cannot complete an Access login, so every managed browser silently stops fetching rules. The trailing `*` covers the sub-paths. Keeping all hostnames in one application means one AUD tag; adding hostnames later never changes it.
+The first destination is the application's primary domain: the App Launcher tile at `https://<team>.cloudflareaccess.com` links to it. A path with a wildcard (`manage*`) is a pattern, not an address, so if a wildcard row comes first the tile's link is invalid. Keep the plain `manage` row first; the wildcard rows below it do the protecting. Without a custom hostname, make the first row the `workers.dev` hostname with path `manage`.
+
+The path field is not optional in practice. Never leave it blank: a blank path puts the whole hostname behind Access, including `/rules`, `/preview`, `/assets`, and `/hook`, and the extension cannot complete an Access login, so every managed browser silently stops fetching rules. The trailing `*` covers the sub-paths. Keeping all hostnames in one application means one AUD tag; adding hostnames later or changing their order never changes it.
 
 **Login flow caveat.** Access sets its session cookie by bouncing the browser through every destination hostname after login. If any destination hostname is not serving yet (for example the custom domain before section 1.4 is done), logins dead-end on a "site cannot be reached" page for that hostname. Either attach the custom domain to the Worker before your first login, or add its destinations only when it is live.
 
@@ -62,7 +65,7 @@ The path field is not optional in practice. Never leave it blank: a blank path p
 
 **Login methods.** Select One-time PIN (or accept all if OTP is your only IdP). If OTP is not offered, section 1.1 was skipped.
 
-**Other settings.** All defaults are fine. App Launcher visibility is a nice-to-have (operators find the dashboard at `https://<team>.cloudflareaccess.com`). Leave CORS settings untouched; the endpoints that need CORS are public and set their own headers.
+**Other settings.** All defaults are fine. App Launcher visibility lets operators find the dashboard at `https://<team>.cloudflareaccess.com`; the tile works only when the first destination has no wildcard (see Destinations). Leave CORS settings untouched; the endpoints that need CORS are public and set their own headers.
 
 **Record the AUD tag.** Save the application, then open it again and switch to the **Additional Settings** tab (next to Application Details at the top); the **Application Audience (AUD) Tag** is a 64-character hex string with a copy button. Note that the copyable application JSON on the list screen does not include it, and the `id` UUID in that JSON is not the AUD.
 
